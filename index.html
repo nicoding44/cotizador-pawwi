@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#120A2B">
+    <title>Cotizador Pawwi 🐾</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        :root {
+            --p-dark: #120A2B;
+            --p-orange: #FF7031;
+            --p-pink: #F7AEF1;
+            --bg-page: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #111827;
+            --text-muted: #6B7280;
+            --border-radius: 20px;
+            --shadow-sm: 0 4px 15px rgba(0,0,0,0.05);
+            --success: #10b981;
+            --danger: #ef4444;
+        }
+        * { box-sizing: border-box; }
+        
+        body { font-family: 'Inter', sans-serif; background: var(--bg-page); color: var(--text-main); margin: 0; padding: 20px 20px 340px 20px; min-height: 100vh; display: flex; justify-content: center; align-items: flex-start; }
+        .container { width: 100%; max-width: 480px; margin: 0 auto; }
+
+        /* HEADER */
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding: 10px 5px; }
+        .brand h1 { font-size: 1.6rem; font-weight: 900; margin: 0; color: var(--p-dark); letter-spacing: -0.5px; }
+        .brand span { font-size: 0.8rem; color: var(--p-orange); font-weight: 800; text-transform: uppercase; }
+        .btn-reset { background: #fee2e2; color: var(--danger); border: none; padding: 10px; border-radius: 12px; cursor: pointer; font-weight: 800; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
+        .btn-reset:active { transform: scale(0.95); }
+
+        /* CARDS & INPUTS */
+        .card { background: var(--card-bg); border-radius: var(--border-radius); padding: 20px; box-shadow: var(--shadow-sm); border: 1px solid #f1f5f9; margin-bottom: 16px; }
+        label { display: block; margin-bottom: 8px; font-weight: 800; font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; }
+        input[type="text"], input[type="number"], select { width: 100%; padding: 14px 16px; background: #f8fafc; border: 2px solid transparent; border-radius: 14px; font-size: 0.95rem; font-weight: 600; color: var(--text-main); outline: none; transition: 0.2s; margin-bottom: 10px; font-family: inherit; }
+        input:focus, select:focus { background: #fff; border-color: var(--p-orange); }
+
+        /* ADD BUTTON */
+        .btn-add { width: 100%; background: var(--p-orange); color: white; border: none; border-radius: 14px; font-weight: 800; font-size: 1rem; padding: 15px; cursor: pointer; transition: 0.2s; margin-top: 10px; }
+        .btn-add:active { transform: scale(0.98); }
+
+        /* SWITCH TRANSPORTE */
+        .flex-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; background: #F3E8FF; padding: 12px 16px; border-radius: 14px;}
+        .switch { position: relative; display: inline-block; width: 48px; height: 26px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #cbd5e1; transition: .3s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background-color: white; transition: .3s; border-radius: 50%; }
+        input:checked + .slider { background-color: var(--p-dark); }
+        input:checked + .slider:before { transform: translateX(22px); }
+
+        /* CART */
+        .cart-list { list-style: none; padding: 0; margin: 0 0 20px 0; }
+        .cart-item { background: #fff; border-radius: 16px; padding: 15px; margin-bottom: 10px; box-shadow: var(--shadow-sm); display: flex; justify-content: space-between; align-items: center; border-left: 5px solid var(--p-orange); }
+        .item-info strong { display: block; font-size: 1rem; color: var(--p-dark); font-weight: 800; }
+        .item-info span { font-size: 0.8rem; color: var(--text-muted); }
+        .item-price { font-weight: 900; font-size: 1.1rem; color: var(--p-dark); }
+        .btn-del { background: #fee2e2; color: var(--danger); border: none; border-radius: 8px; width: 30px; height: 30px; font-weight: 800; cursor: pointer; margin-left: 10px;}
+
+        /* INTERNAL PROFIT PANEL */
+        .profit-panel { background: var(--p-dark); border-radius: 20px; padding: 20px; color: white; margin-bottom: 20px; display: none; }
+        .profit-panel.show { display: block; }
+        .stat-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.9rem; color: rgba(255,255,255,0.8); }
+        .stat-val { font-weight: 800; font-family: monospace; font-size: 1rem; color: white;}
+        .profit-final { background: rgba(255,255,255,0.1); padding: 15px; border-radius: 14px; margin-top: 15px; text-align: center; }
+        .profit-amount { font-size: 1.8rem; font-weight: 900; color: var(--success); }
+
+        /* FOOTER ACTIONS */
+        .sticky-footer { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); width: calc(100% - 20px); max-width: 460px; background: rgba(255,255,255,0.97); backdrop-filter: blur(20px); border: 1px solid rgba(0,0,0,0.06); border-radius: 22px; padding: 14px 18px; box-shadow: 0 20px 40px rgba(0,0,0,0.18); z-index: 100; transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .total-amount { font-size: 2rem; font-weight: 900; color: var(--p-dark); display: block; text-align: center; margin-bottom: 2px; line-height: 1;}
+        .total-discount { text-align: center; font-size: 0.8rem; color: var(--danger); font-weight: 700; margin-bottom: 10px; display: none; }
+        .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .btn-action { padding: 14px; border: none; border-radius: 14px; font-weight: 800; font-size: 0.9rem; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 8px; }
+        .btn-wa { background: #10b981; color: white; }
+        .btn-pdf { background: var(--p-dark); color: white; }
+        .btn-toggle-profit { width: 100%; background: transparent; border: 2px dashed #cbd5e1; padding: 10px; border-radius: 14px; font-weight: 800; color: var(--text-muted); cursor: pointer; margin-bottom: 20px;}
+
+        /* ===================== PDF TEMPLATE (Estilo Base Probado) ===================== */
+        #pdf-template { display: none; }
+        .pdf-wrapper { width: 750px; background: white; padding: 40px; font-family: 'Inter', Arial, sans-serif; color: #000; box-sizing: border-box; border: 1px solid #eee; }
+        .pdf-header-table { width: 100%; border-collapse: collapse; margin-bottom: 30px; border-bottom: 3px solid #120A2B; }
+        .pdf-header-table td { vertical-align: top; padding-bottom: 20px; }
+        .pdf-logo h1 { margin: 0; font-size: 34px; font-weight: 900; color: #120A2B; letter-spacing: -1px; }
+        .pdf-logo p { margin: 5px 0 0; color: #FF7031; font-size: 15px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+        .pdf-nit { font-size: 13px; color: #6B7280; margin-top: 5px; font-weight: 600;}
+        
+        .pdf-table { width: 100%; border-collapse: collapse; margin-bottom: 30px; color: #000; margin-top: 20px; }
+        .pdf-table th { text-align: left; padding: 12px; border-bottom: 2px solid #120A2B; background: #f8fafc; font-size: 15px; font-weight: bold; }
+        .pdf-table td { padding: 15px 12px; border-bottom: 1px solid #ccc; font-size: 15px; }
+        
+        .pdf-summary { width: 60%; margin-left: auto; color: #000; display: flex; flex-direction: column; align-items: flex-end; }
+        .pdf-row { display: flex; justify-content: space-between; width: 100%; margin-bottom: 8px; font-size: 15px; }
+        .pdf-row.discount { color: var(--danger); font-weight: bold; }
+        .pdf-total { width: 100%; font-size: 22px; font-weight: 900; border-top: 2px solid #120A2B; padding-top: 15px; margin-top: 10px; color: #120A2B; display: flex; justify-content: space-between;}
+        
+        /* Beneficios Pawwi */
+        .pdf-benefits { display: flex; justify-content: space-between; margin-top: 40px; background: #F3E8FF; padding: 20px; border-radius: 12px; border-left: 5px solid #120A2B; }
+        .pdf-benefit-item { text-align: center; flex: 1; padding: 0 10px; }
+        .pdf-benefit-item strong { display: block; font-size: 14px; color: #120A2B; margin-bottom: 5px; }
+        .pdf-benefit-item span { font-size: 12px; color: #6B7280; }
+
+        .pdf-footer { margin-top: 40px; font-size: 13px; color: #6b7280; text-align: center; border-top: 1px solid #e5e7eb; padding-top: 18px; font-weight: 600; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div class="brand">
+            <h1>Pawwi Cotizador</h1>
+            <span>Panel Interno 🐾</span>
+        </div>
+        <button class="btn-reset" onclick="resetQuote()">Limpiar</button>
+    </div>
+
+    <div class="card">
+        <label>Datos del Cliente</label>
+        <input type="text" id="client-name" placeholder="👤 Nombre del Tutor">
+        <div style="display: flex; gap: 10px;">
+            <input type="text" id="pet-name" placeholder="🐶 Nombre Perrito">
+            <input type="text" id="client-phone" placeholder="📞 Celular">
+        </div>
+    </div>
+
+    <div class="card">
+        <label>Cotizar Servicio</label>
+        <select id="service-type" onchange="updateServiceUI()">
+            <option value="">-- Selecciona el Servicio --</option>
+            <option value="hora">Por Hora (Max 4h)</option>
+            <option value="daycare">Daycare (Día suelto)</option>
+            <option value="nightcare">Nightcare (Noche suelta)</option>
+            <option value="travel">Travel (Viajes 24h)</option>
+            <option value="mem_basico">Membresía Básico (4 días)</option>
+            <option value="mem_regular">Membresía Regular (8 días)</option>
+            <option value="mem_full">Membresía Full (12 días)</option>
+            <option value="mem_custom">Membresía Personalizada (13+ días)</option>
+        </select>
+
+        <div id="qty-container" style="display: none;">
+            <label id="qty-label">Cantidad</label>
+            <input type="number" id="service-qty" value="1" min="1">
+        </div>
+
+        <button class="btn-add" onclick="addService()">+ Agregar a la cotización</button>
+    </div>
+
+    <div class="card">
+        <label>Opciones Adicionales</label>
+        
+        <select id="discount-select" onchange="calculateTotals()" style="margin-bottom: 15px;">
+            <option value="0">Sin descuento comercial</option>
+            <option value="5">Aplica 5% de descuento</option>
+            <option value="10">Aplica 10% de descuento</option>
+            <option value="15">Aplica 15% de descuento</option>
+            <option value="20">Aplica 20% de descuento</option>
+            <option value="25">Aplica 25% de descuento</option>
+            <option value="30">Aplica 30% de descuento</option>
+            <option value="35">Aplica 35% de descuento</option>
+            <option value="40">Aplica 40% de descuento</option>
+            <option value="45">Aplica 45% de descuento</option>
+            <option value="50">Aplica 50% de descuento</option>
+        </select>
+
+        <div class="flex-row" style="margin-bottom: 0;">
+            <div>
+                <strong style="color: var(--p-dark); font-size: 0.95rem;">Transporte ($15k/trayecto)</strong>
+                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 3px;">Ida y vuelta = 2 trayectos</div>
+            </div>
+            <label class="switch">
+                <input type="checkbox" id="check-transport" onchange="toggleTransport()">
+                <span class="slider"></span>
+            </label>
+        </div>
+        <div id="transport-qty-container" style="display:none; margin-top: 10px;">
+            <input type="number" id="transport-qty" value="2" min="1" placeholder="Número de trayectos" onchange="calculateTotals()">
+        </div>
+    </div>
+
+    <ul class="cart-list" id="cart-list"></ul>
+
+    <button class="btn-toggle-profit" onclick="document.getElementById('profit-panel').classList.toggle('show')">
+        🔒 Ver Rentabilidad y Costos
+    </button>
+
+    <div class="profit-panel" id="profit-panel">
+        <div style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px; font-weight: 800; color: var(--p-pink);">Cálculos Pawwi</div>
+        <div class="stat-row"><span>Ingreso Bruto (Sin Dcto)</span><span class="stat-val" id="int-revenue">$0</span></div>
+        <div class="stat-row" id="row-int-discount" style="display:none;"><span>Descuento Comercial</span><span class="stat-val" id="int-discount" style="color: #f87171;">-$0</span></div>
+        <div class="stat-row"><span>Pago Pawwers (75% - 80%)</span><span class="stat-val" id="int-payout" style="color: #f87171;">-$0</span></div>
+        <div class="stat-row"><span>Costo Transporte</span><span class="stat-val" id="int-transport" style="color: #f87171;">-$0</span></div>
+        
+        <div class="profit-final">
+            <div style="font-size: 0.8rem; font-weight: 800; text-transform: uppercase; margin-bottom: 5px;">Utilidad Neta Pawwi</div>
+            <div class="profit-amount" id="int-profit">$0</div>
+            <div style="font-size: 0.85rem; margin-top: 5px; font-weight: 600;" id="int-margin-badge">0% Margen</div>
+        </div>
+    </div>
+</div>
+
+<div class="sticky-footer" id="main-footer">
+    <div style="text-align: center; font-size: 0.8rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase;">Total Cliente</div>
+    <div class="total-amount" id="display-total">$0</div>
+    <div class="total-discount" id="display-discount"></div>
+    <div class="action-grid">
+        <button id="btn-pdf-trigger" class="btn-action btn-pdf" onclick="generatePDF()">📄 Descargar PDF</button>
+        <button class="btn-action btn-wa" onclick="generateWhatsApp()">💬 Enviar WhatsApp</button>
+    </div>
+</div>
+
+<div id="pdf-template">
+    <div class="pdf-wrapper">
+        <table class="pdf-header-table">
+            <tr>
+                <td style="width:55%">
+                    <div class="pdf-logo">
+                        <h1>Pawwi S.A.S.</h1>
+                        <p>Sin jaulas, con amor y tecnología.</p>
+                        <div class="pdf-nit">NIT: 901.937.952</div>
+                        <div style="margin-top:20px; font-size:15px; color:#111827;">
+                            <p style="margin:5px 0;"><strong>Tutor:</strong> <span id="pdf-tutor">--</span></p>
+                            <p style="margin:5px 0;"><strong>Peludo:</strong> <span id="pdf-pet">--</span></p>
+                            <p style="margin:5px 0;"><strong>Celular:</strong> <span id="pdf-phone-pdf">--</span></p>
+                        </div>
+                    </div>
+                </td>
+                <td style="width:45%;text-align:right">
+                    <div style="margin-top:22px;font-size:14px;color:#333;">
+                        <p style="margin:5px 0"><strong>Fecha:</strong> <span id="pdf-date">--</span></p>
+                        <p style="margin:5px 0"><strong>Validez:</strong> 5 días hábiles</p>
+                        <p style="margin:5px 0">Bogotá, Colombia</p>
+                    </div>
+                </td>
+            </tr>
+        </table>
+
+        <table class="pdf-table">
+            <thead>
+                <tr>
+                    <th>Servicio Cotizado</th>
+                    <th style="text-align: center; width: 100px;">Cant.</th>
+                    <th style="text-align: right; width: 150px;">Total</th>
+                </tr>
+            </thead>
+            <tbody id="pdf-items"></tbody>
+        </table>
+
+        <div class="pdf-summary">
+            <div class="pdf-row" id="pdf-subtotal-box" style="display: none;">
+                <span style="color: #6B7280; font-weight: 800;">Subtotal:</span>
+                <span id="pdf-subtotal-val" style="font-weight: 800;">$0</span>
+            </div>
+            <div class="pdf-row discount" id="pdf-discount-box" style="display: none;">
+                <span>Descuento Comercial (<span id="pdf-discount-pct">0</span>%):</span>
+                <span id="pdf-discount-val">-$0</span>
+            </div>
+            <div class="pdf-total">
+                <span>TOTAL A PAGAR:</span>
+                <span id="pdf-total-final">$0</span>
+            </div>
+        </div>
+
+        <div class="pdf-benefits">
+            <div class="pdf-benefit-item">
+                <strong>🏠 Cuidados Personalizados</strong>
+                <span>Cuidado en casa del Pawwer, 0% estrés.</span>
+            </div>
+            <div class="pdf-benefit-item">
+                <strong>⏰ Seguimos su rutina</strong>
+                <span>Amor y paseos según sus hábitos.</span>
+            </div>
+            <div class="pdf-benefit-item">
+                <strong>🛡️ PawwiProtect</strong>
+                <span>Cobertura integral incluida en cada reserva.</span>
+            </div>
+        </div>
+
+        <div class="pdf-footer">
+            <p>El amor no se cotiza, viene incluido. ❤️<br>pawwi.co</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    const TRANSPORT_COST = 15000;
+    
+    const SERVICES = {
+        hora: { 
+            name: 'Servicio por Hora', price: 10000, payoutRate: 0.75, type: 'hours', max: 4, 
+            desc: 'Cuidado en casa sin jaulas. Incluye PawwiProtect y paseo (si se reservan +4h).' 
+        },
+        daycare: { 
+            name: 'Daycare (10h)', price: 60000, payoutRate: 0.75, type: 'days', 
+            desc: 'Hasta 10h de juegos y socialización. Incluye paseo 30-40 min, fotos/reportes y PawwiProtect.' 
+        },
+        nightcare: { 
+            name: 'Nightcare (12h)', price: 70000, payoutRate: 0.75, type: 'nights', 
+            desc: 'Noche familiar sin jaulas. Incluye paseo nocturno y matutino, reporte al dormir y PawwiProtect.' 
+        },
+        travel: { 
+            name: 'Pawwi Travel', priceFirst: 120000, priceExtra: 70000, payoutRate: 0.80, type: 'nights', 
+            desc: 'Cuidado 24h en hogar certificado. Incluye paseos diarios, fotos/videos continuos y PawwiProtect.' 
+        },
+        mem_basico: { 
+            name: 'Membresía Básico', price: 228000, payoutRate: 0.75, type: 'fixed', days: 4, 
+            desc: '4 días de Daycare al mes (10h c/u). Incluye paseos, cuidado sin jaulas y PawwiProtect.' 
+        },
+        mem_regular: { 
+            name: 'Membresía Regular', price: 432000, payoutRate: 0.75, type: 'fixed', days: 8, 
+            desc: '8 días de Daycare al mes (10h c/u). Incluye paseos, prioridad de agenda y PawwiProtect.' 
+        },
+        mem_full: { 
+            name: 'Membresía Full', price: 612000, payoutRate: 0.75, type: 'fixed', days: 12, 
+            desc: '12 días de Daycare al mes. Incluye paseos, cuidador preferencial garantizado y PawwiProtect.' 
+        },
+        mem_custom: { 
+            name: 'Membresía Personalizada', price: 45000, payoutRate: 0.75, type: 'custom_days', min: 13, max: 30, 
+            desc: 'Días a elección del tutor. Incluye cuidado sin jaulas, paseos diarios, cuidador preferencial y PawwiProtect.' 
+        }
+    };
+
+    let cart = [];
+    let currentTotals = { subtotalBase: 0, discountPct: 0, discountAmount: 0, finalTotal: 0 };
+
+    const formatMoney = (amount) => '$' + amount.toLocaleString('es-CO');
+
+    function updateServiceUI() {
+        const type = document.getElementById('service-type').value;
+        const qtyContainer = document.getElementById('qty-container');
+        const qtyLabel = document.getElementById('qty-label');
+        const qtyInput = document.getElementById('service-qty');
+        
+        if (!type || SERVICES[type].type === 'fixed') {
+            qtyContainer.style.display = 'none';
+            qtyInput.value = 1;
+            return;
+        }
+
+        qtyContainer.style.display = 'block';
+        
+        if (SERVICES[type].type === 'hours') {
+            qtyLabel.innerText = 'Horas (Max 4)';
+            qtyInput.max = 4; qtyInput.min = 1; qtyInput.value = 1;
+        } else if (SERVICES[type].type === 'nights') {
+            qtyLabel.innerText = 'Número de Noches';
+            qtyInput.removeAttribute('max'); qtyInput.min = 1; qtyInput.value = 1;
+        } else if (SERVICES[type].type === 'custom_days') {
+            qtyLabel.innerText = 'Días al mes (Min 13, Max 30)';
+            qtyInput.min = 13; qtyInput.max = 30; qtyInput.value = 13;
+        } else {
+            qtyLabel.innerText = 'Cantidad de días';
+            qtyInput.removeAttribute('max'); qtyInput.min = 1; qtyInput.value = 1;
+        }
+    }
+
+    function toggleTransport() {
+        const isChecked = document.getElementById('check-transport').checked;
+        document.getElementById('transport-qty-container').style.display = isChecked ? 'block' : 'none';
+        calculateTotals();
+    }
+
+    function addService() {
+        const typeKey = document.getElementById('service-type').value;
+        if (!typeKey) return alert('Selecciona un servicio primero.');
+        
+        const service = SERVICES[typeKey];
+        let qty = parseInt(document.getElementById('service-qty').value);
+
+        if (service.type === 'hours' && qty > 4) return alert('El servicio por hora tiene un máximo de 4 horas. Ofrece un Daycare.');
+        if (service.type === 'custom_days' && qty < 13) return alert('La membresía personalizada requiere mínimo 13 días.');
+
+        let itemPrice = 0;
+        let itemPayout = 0;
+        let desc = service.name;
+
+        if (typeKey === 'travel') {
+            let extraNights = qty > 1 ? qty - 1 : 0;
+            itemPrice = service.priceFirst + (extraNights * service.priceExtra);
+            itemPayout = itemPrice * service.payoutRate;
+            desc += ` (${qty} noches)`;
+        } else if (typeKey.startsWith('mem_') && service.type !== 'custom_days') {
+            itemPrice = service.price;
+            itemPayout = itemPrice * service.payoutRate;
+        } else {
+            itemPrice = service.price * qty;
+            itemPayout = itemPrice * service.payoutRate;
+            desc += service.type === 'hours' ? ` (${qty}h)` : ` (${qty} días)`;
+        }
+
+        cart.push({ id: Date.now(), name: desc, price: itemPrice, payout: itemPayout, details: service.desc });
+        document.getElementById('service-type').value = '';
+        updateServiceUI();
+        calculateTotals();
+    }
+
+    function removeService(id) {
+        cart = cart.filter(item => item.id !== id);
+        calculateTotals();
+    }
+
+    function calculateTotals() {
+        const list = document.getElementById('cart-list');
+        list.innerHTML = '';
+
+        let subtotalBase = 0;
+        let totalPayout = 0;
+
+        cart.forEach(item => {
+            subtotalBase += item.price;
+            totalPayout += item.payout;
+            list.innerHTML += `
+                <li class="cart-item">
+                    <div class="item-info">
+                        <strong>${item.name}</strong>
+                        <span style="font-size: 0.72rem; color: var(--text-muted); display: block; margin-top: 3px; line-height: 1.3;">${item.details}</span>
+                    </div>
+                    <div style="display:flex; align-items:center;">
+                        <span class="item-price">${formatMoney(item.price)}</span>
+                        <button class="btn-del" onclick="removeService(${item.id})">X</button>
+                    </div>
+                </li>`;
+        });
+
+        const hasTransport = document.getElementById('check-transport').checked;
+        let transportQty = parseInt(document.getElementById('transport-qty').value) || 0;
+        let transportTotal = 0;
+
+        if (hasTransport && transportQty > 0) {
+            transportTotal = transportQty * TRANSPORT_COST;
+            subtotalBase += transportTotal;
+            totalPayout += transportTotal; 
+            list.innerHTML += `
+                <li class="cart-item" style="border-left-color: #F7AEF1;">
+                    <div class="item-info">
+                        <strong>Transporte Pawwi 🚙</strong>
+                        <span style="font-size: 0.72rem; color: var(--text-muted); display: block; margin-top: 3px;">Servicio de recogida y/o entrega.</span>
+                    </div>
+                    <div class="item-price">${formatMoney(transportTotal)}</div>
+                </li>`;
+        }
+
+        // Aplicar Descuento
+        const discountPct = parseInt(document.getElementById('discount-select').value) || 0;
+        const discountAmount = subtotalBase * (discountPct / 100);
+        const finalTotal = subtotalBase - discountAmount;
+
+        const netProfit = finalTotal - totalPayout;
+        const marginPct = finalTotal > 0 ? ((netProfit / finalTotal) * 100).toFixed(1) : 0;
+
+        currentTotals = { subtotalBase, discountPct, discountAmount, finalTotal };
+
+        // UI App Total
+        document.getElementById('display-total').innerText = formatMoney(finalTotal);
+        const uiDiscount = document.getElementById('display-discount');
+        if (discountAmount > 0) {
+            uiDiscount.style.display = 'block';
+            uiDiscount.innerText = `Aplica Descuento (${discountPct}%): -${formatMoney(discountAmount)}`;
+        } else {
+            uiDiscount.style.display = 'none';
+        }
+
+        // Panel Interno
+        document.getElementById('int-revenue').innerText = formatMoney(subtotalBase);
+        const rowIntDiscount = document.getElementById('row-int-discount');
+        if (discountAmount > 0) {
+            rowIntDiscount.style.display = 'flex';
+            document.getElementById('int-discount').innerText = `-${formatMoney(discountAmount)}`;
+        } else {
+            rowIntDiscount.style.display = 'none';
+        }
+
+        document.getElementById('int-payout').innerText = `-${formatMoney(totalPayout - transportTotal)}`;
+        document.getElementById('int-transport').innerText = `-${formatMoney(transportTotal)}`;
+        document.getElementById('int-profit').innerText = formatMoney(netProfit);
+        document.getElementById('int-margin-badge').innerText = `${marginPct}% Margen de Ganancia`;
+    }
+
+    function resetQuote() {
+        cart = [];
+        document.getElementById('client-name').value = '';
+        document.getElementById('pet-name').value = '';
+        document.getElementById('client-phone').value = '';
+        document.getElementById('discount-select').value = '0';
+        document.getElementById('check-transport').checked = false;
+        toggleTransport();
+        calculateTotals();
+    }
+
+    function generateWhatsApp() {
+        if (cart.length === 0) return alert('Agrega servicios a la cotización.');
+        const tutor = document.getElementById('client-name').value.trim() || 'Tutor';
+        const pet = document.getElementById('pet-name').value.trim() || 'tu peludo';
+
+        let msg = `¡Hola ${tutor}! 🐾 Soy del equipo de *Pawwi*.\n\nAquí tienes la cotización para consentir a *${pet}* sin jaulas y con mucho amor 🥰:\n\n`;
+        
+        cart.forEach(item => { 
+            msg += `✨ *${item.name}:* ${formatMoney(item.price)}\n`; 
+            msg += `ℹ️ _${item.details}_\n\n`;
+        });
+
+        if (document.getElementById('check-transport').checked) {
+            const tQty = document.getElementById('transport-qty').value;
+            msg += `🚙 *Transporte Pawwi (${tQty} trayectos):* ${formatMoney(tQty * TRANSPORT_COST)}\n\n`;
+        }
+
+        if (currentTotals.discountAmount > 0) {
+            msg += `🎁 *Descuento Especial (${currentTotals.discountPct}%):* -${formatMoney(currentTotals.discountAmount)}\n`;
+        }
+
+        msg += `💰 *Total a Pagar: ${formatMoney(currentTotals.finalTotal)}*\n\n`;
+        msg += `¿Qué te parece? ¿Te gustaría que agendemos? 🐶💕`;
+        
+        window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    // ===================== GENERADOR PDF (IDÉNTICO A DELTA CARS) =====================
+    function generatePDF() {
+        if (cart.length === 0) return alert('Agrega servicios para generar el PDF.');
+        
+        const btn = document.getElementById('btn-pdf-trigger');
+        const orig = btn.innerHTML;
+        btn.innerHTML = 'Generando...'; 
+        btn.disabled = true;
+
+        document.getElementById('pdf-date').innerText = new Date().toLocaleDateString('es-CO');
+        document.getElementById('pdf-tutor').innerText = document.getElementById('client-name').value || '--';
+        document.getElementById('pdf-pet').innerText = document.getElementById('pet-name').value || '--';
+        document.getElementById('pdf-phone-pdf').innerText = document.getElementById('client-phone').value || '--';
+
+        const pdfItems = document.getElementById('pdf-items');
+        pdfItems.innerHTML = '';
+        
+        cart.forEach(item => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td style="padding: 15px 12px; border-bottom: 1px solid #e5e7eb;">
+                    <strong style="display:block; font-size:16px; color:#111827; margin-bottom:4px;">${item.name}</strong>
+                    <span style="font-size:13px; color:#6B7280; line-height:1.4; display:block;">${item.details}</span>
+                </td>
+                <td style="padding: 15px 12px; border-bottom: 1px solid #e5e7eb; text-align: center; vertical-align: top; padding-top: 18px;">1</td>
+                <td style="padding: 15px 12px; border-bottom: 1px solid #e5e7eb; text-align: right; vertical-align: top; padding-top: 18px; font-weight: bold;">${formatMoney(item.price)}</td>
+            `;
+            pdfItems.appendChild(tr);
+        });
+
+        if (document.getElementById('check-transport').checked) {
+            const tQty = document.getElementById('transport-qty').value;
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td style="padding: 15px 12px; border-bottom: 1px solid #e5e7eb;">
+                    <strong style="display:block; font-size:16px; color:#111827; margin-bottom:4px;">Transporte Pawwi</strong>
+                    <span style="font-size:13px; color:#6B7280; line-height:1.4; display:block;">Servicio de recogida y/o entrega.</span>
+                </td>
+                <td style="padding: 15px 12px; border-bottom: 1px solid #e5e7eb; text-align: center; vertical-align: top; padding-top: 18px;">${tQty}</td>
+                <td style="padding: 15px 12px; border-bottom: 1px solid #e5e7eb; text-align: right; vertical-align: top; padding-top: 18px; font-weight: bold;">${formatMoney(tQty * TRANSPORT_COST)}</td>
+            `;
+            pdfItems.appendChild(tr);
+        }
+
+        // Lógica de visualización de descuento en PDF
+        const pdfSubtotalBox = document.getElementById('pdf-subtotal-box');
+        const pdfDiscountBox = document.getElementById('pdf-discount-box');
+
+        if (currentTotals.discountAmount > 0) {
+            pdfSubtotalBox.style.display = 'flex';
+            pdfDiscountBox.style.display = 'flex';
+            document.getElementById('pdf-subtotal-val').innerText = formatMoney(currentTotals.subtotalBase);
+            document.getElementById('pdf-discount-pct').innerText = currentTotals.discountPct;
+            document.getElementById('pdf-discount-val').innerText = `-${formatMoney(currentTotals.discountAmount)}`;
+        } else {
+            pdfSubtotalBox.style.display = 'none';
+            pdfDiscountBox.style.display = 'none';
+        }
+
+        document.getElementById('pdf-total-final').innerText = formatMoney(currentTotals.finalTotal);
+
+        // CLONACIÓN Y POSICIONAMIENTO EXACTO AL DE DELTA CARS
+        const clone = document.getElementById('pdf-template').cloneNode(true);
+        clone.id = 'pdf-render-temp';
+        clone.style.cssText = 'display:block;position:absolute;top:0;left:0;z-index:99999';
+        document.body.appendChild(clone);
+
+        const clientName = document.getElementById('pet-name').value || 'Mascota';
+
+        html2pdf().set({
+            margin: 10, 
+            filename: `Cotizacion_Pawwi_${clientName.replace(/\s+/g,'_')}.pdf`,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true, scrollY: 0 },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        }).from(clone.querySelector('.pdf-wrapper')).save().then(() => {
+            document.body.removeChild(clone);
+            btn.innerHTML = orig; 
+            btn.disabled = false;
+        }).catch(err => {
+            console.error("Error al generar PDF:", err);
+            if (document.body.contains(clone)) document.body.removeChild(clone);
+            btn.innerHTML = orig; 
+            btn.disabled = false;
+            alert("Hubo un error al generar el PDF. Intenta nuevamente.");
+        });
+    }
+</script>
+
+</body>
+</html>
